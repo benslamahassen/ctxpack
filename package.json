@@ -12,7 +12,7 @@
     "build": "pnpm --filter @ctxpack/core build && pnpm --filter ctxpack build && pnpm --filter @ctxpack/mcp build",
     "copy-wasm": "node scripts/copy-wasm.mjs",
     "postinstall": "node scripts/copy-wasm.mjs",
-    "typecheck": "pnpm --filter @ctxpack/core typecheck && pnpm --filter ctxpack typecheck && pnpm --filter @ctxpack/mcp typecheck && pnpm --filter @ctxpack/worker typecheck",
+    "typecheck": "pnpm --filter @ctxpack/core build && pnpm --filter ctxpack typecheck && pnpm --filter @ctxpack/mcp typecheck && pnpm --filter @ctxpack/worker typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
