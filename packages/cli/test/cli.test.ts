@@ -1,0 +1,54 @@
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { main } from "../src/main.js";
+
+const originalWrite = process.stdout.write.bind(process.stdout);
+let captured = "";
+
+describe("ctxpack CLI", () => {
+  afterEach(() => {
+    process.stdout.write = originalWrite;
+    captured = "";
+  });
+
+  it("prints help and rejects a missing query", async () => {
+    capture();
+    expect(await main(["--help"])).toBe(0);
+    expect(captured).toContain("--query");
+    expect(await main(["."])).toBe(1);
+  });
+
+  it("packs a directory to a file", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ctxpack-cli-"));
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "src", "client.ts"),
+      "export class HttpClient {\n  get(path: string) { return path; }\n}\n",
+    );
+    const out = join(root, "pack.md");
+    capture();
+    const code = await main([
+      root,
+      "--query",
+      "http client",
+      "--budget",
+      "4k",
+      "--out",
+      out,
+      "--no-cache",
+      "--quiet",
+    ]);
+    expect(code).toBe(0);
+    expect(await readFile(out, "utf8")).toContain("HttpClient");
+  });
+});
+
+function capture(): void {
+  captured = "";
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    captured += String(chunk);
+    return true;
+  }) as typeof process.stdout.write;
+}

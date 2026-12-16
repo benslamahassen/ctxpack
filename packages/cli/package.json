@@ -1,0 +1,21 @@
+{
+  "name": "ctxpack",
+  "version": "0.1.0",
+  "description": "CLI to pack a codebase into token-budgeted context.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ctxpack": "./bin/ctxpack.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ctxpack/core": "workspace:*"
+  }
+}

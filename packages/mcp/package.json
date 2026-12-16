@@ -1,0 +1,23 @@
+{
+  "name": "@ctxpack/mcp",
+  "version": "0.1.0",
+  "description": "MCP server exposing ctxpack's pack_context tool.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ctxpack-mcp": "./bin/ctxpack-mcp.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ctxpack/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "zod": "^3.25.76"
+  }
+}

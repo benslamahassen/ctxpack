@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.wrangler/
+.ctxpack/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+packages/core/wasm/*.wasm
+apps/worker/wrangler.deploy.jsonc
+.DS_Store
+*.log

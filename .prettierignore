@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+packages/core/wasm
+apps/worker/worker-configuration.d.ts
+.wrangler

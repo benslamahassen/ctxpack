@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ctxpack",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 },
+  },
+  "routes": [{ "pattern": "ctxpack.codebyben.dev", "custom_domain": true }],
+  "limits": { "cpu_ms": 30000 },
+  // Account-specific KV ids are created by scripts/setup-cloudflare.mjs, which
+  // writes apps/worker/wrangler.deploy.jsonc. Do not commit them here.
+  "kv_namespaces": [{ "binding": "CTXPACK_META" }],
+  "r2_buckets": [{ "binding": "CTXPACK_BLOBS", "bucket_name": "ctxpack-blobs" }],
+  "rules": [{ "type": "Data", "globs": ["**/*.wasm"], "fallthrough": false }],
+}

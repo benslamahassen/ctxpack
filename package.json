@@ -1,0 +1,43 @@
+{
+  "name": "ctxpack-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pack a codebase into precise, token-budgeted context for coding agents.",
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter @ctxpack/core build && pnpm --filter ctxpack build && pnpm --filter @ctxpack/mcp build",
+    "copy-wasm": "node scripts/copy-wasm.mjs",
+    "postinstall": "node scripts/copy-wasm.mjs",
+    "typecheck": "pnpm --filter @ctxpack/core typecheck && pnpm --filter ctxpack typecheck && pnpm --filter @ctxpack/mcp typecheck && pnpm --filter @ctxpack/worker typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "bench": "pnpm build && node --experimental-strip-types benchmarks/run.ts",
+    "setup:cf": "node scripts/setup-cloudflare.mjs",
+    "check:ids": "node scripts/check-no-hardcoded-ids.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.3",
+    "@vitest/coverage-v8": "^3.2.4",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "js-tiktoken": "^1.0.21",
+    "prettier": "^3.7.4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "^3.2.4"
+  }
+}
