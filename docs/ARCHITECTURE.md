@@ -95,11 +95,13 @@ Markdown is the default. Fences grow past any backtick run inside a symbol so th
 
 Parse cache key: extract version, language, path, and file text, SHA-256. The in-memory cache is an LRU of clones. The directory cache writes the same payload under `.ctxpack/cache`.
 
-The Worker stores `repo:<owner>/<repo>/<ref>` in KV, pointing at `sources/<sha256>.json` in R2. Packs are `packs/<sha256>.json`. The pack hash covers the packer versions, the token counter, the archive hash, the query, the budget, and the format. A corrupt JSON body is treated as a miss.
+The Worker stores `repo:<owner>/<repo>/<ref>` in KV, pointing at `sources/<sha256>.json` in R2. Packs are `packs/<sha256>.json`. The pack hash is version 2. It covers the packer versions, the token counter, the archive hash, the normalized subpath, the query, the budget, and the format. A corrupt JSON body is treated as a miss. Grammar initialization runs only after that lookup misses. A cache hit does not construct a parser.
+
+KV and R2 expire differently. The KV pointer uses `expirationTtl`: 600 seconds for a branch, 7 days for a 40-character commit SHA. R2 `put` sets no expiration. Source and pack objects stay until something deletes them. This repository does not configure an R2 lifecycle rule. Add one on the bucket if those objects should expire on their own.
 
 ## Worker
 
-`apps/worker` imports the grammar WASM as compiled modules. It does not set `limits.cpu_ms`. A Paid plan can add `"limits": { "cpu_ms": 30000 }` in `wrangler.deploy.jsonc`. `handle` is the HTTP surface:
+`apps/worker` imports the grammar WASM as compiled modules and does not instantiate them for the precomputed sample or a pack-cache hit. `CTXPACK_LIVE_PACK` defaults to `false`, so any other repository gets 403 and the playground says to run locally via CLI. Set it to `true` only together with a Paid `limits.cpu_ms`. The committed config does not set `cpu_ms`. Measured Node CPU time for sindresorhus/ky is in [benchmarks/CPU.md](../benchmarks/CPU.md): grammar init 30.5ms, cold pack 2395.9ms, warm pack 811.7ms. All three exceed the Free plan's 10ms. All three fit in 30000ms. `handle` is the HTTP surface:
 
 - `GET /` playground
 - `GET /api/health`
@@ -107,4 +109,4 @@ The Worker stores `repo:<owner>/<repo>/<ref>` in KV, pointing at `sources/<sha25
 
 Rate limits use KV counters. The increment is get-then-put, so two parallel requests can both pass. That is documented in SECURITY.md. The per-IP counter is checked first. A rejected client does not consume the global counter.
 
-Logs are structured JSON: service, message, repo, status, timings. They do not include the query or file text.
+Each response includes `timing.handlerMs` (this request, including cache and I/O) and `timing.parseMs` (parser wall clock). A sample and a cache hit report `parseMs: 0`. Logs use the same two fields. They do not include the query or file text.

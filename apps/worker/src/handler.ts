@@ -20,6 +20,13 @@ import {
   type SourceFile,
 } from "@ctxpack/core";
 import { playgroundHtml } from "./page.js";
+import {
+  isSampleRequest,
+  LIVE_PACK_OFF,
+  normalizeSubpath,
+  PACK_CACHE_KEY_VERSION,
+  sampleOutput,
+} from "./sample.js";
 
 const WORKER_MAX_BUDGET = 64_000;
 const GLOBAL_LIMIT = 40;
@@ -40,6 +47,12 @@ export interface HandlerDeps {
   pack(files: readonly SourceFile[], options: PackSourcesOptions): Promise<PackOutput>;
   fetch: typeof fetch;
   now(): number;
+  livePack: boolean;
+}
+
+export interface RequestTiming {
+  handlerMs: number;
+  parseMs: number;
 }
 
 const SECURITY_HEADERS = {
@@ -62,7 +75,7 @@ export async function handle(
     return new Response(null, { status: 204, headers: cors() });
   }
   if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/") {
-    return new Response(request.method === "HEAD" ? null : playgroundHtml(), {
+    return new Response(request.method === "HEAD" ? null : playgroundHtml(deps.livePack), {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=300",
@@ -77,7 +90,7 @@ export async function handle(
         headers: { "content-type": "application/json", "cache-control": "no-store", ...cors() },
       });
     }
-    return json({ ok: true }, 200);
+    return json({ ok: true, livePack: deps.livePack }, 200);
   }
   if (url.pathname !== "/api/pack") return jsonError(404, "NOT_FOUND", "Not found");
   if (request.method !== "POST") return jsonError(405, "INVALID_ARGUMENT", "Use POST");
@@ -123,15 +136,27 @@ export async function handle(
         `Budget cannot exceed ${WORKER_MAX_BUDGET} tokens on the public API`,
       );
     }
+    if (isSampleRequest(repo, input.query, input.budget, input.format)) {
+      const timing = requestTiming(deps, started, 0);
+      log({ message: "sample pack", repo: repoLabel, ...timing });
+      return json(
+        responseBody(sampleOutput(), input.format, repo, false, timing, true),
+        200,
+        rateHeaders(ipLimit),
+      );
+    }
+    if (!deps.livePack) return jsonError(403, "UNAVAILABLE", LIVE_PACK_OFF);
     const { files, cachedArchive } = await loadSources(env, repo, deps);
-    await deps.ensureInit();
+    const subpath = normalizeSubpath(repo.subpath);
     const packKey = await sha256Hex(
       [
+        String(PACK_CACHE_KEY_VERSION),
         String(PACK_VERSION),
         String(EXTRACT_VERSION),
         String(RANK_VERSION),
         TOKEN_COUNTER,
         cachedArchive,
+        subpath,
         input.query,
         String(input.budget),
         input.format,
@@ -140,14 +165,20 @@ export async function handle(
     const packedKey = `packs/${packKey}.json`;
     const cachedPack = await readJson(env, packedKey);
     if (cachedPack && isPackOutput(cachedPack)) {
-      log({ message: "pack cache hit", repo: repoLabel, ms: deps.now() - started });
-      return json(responseBody(cachedPack, input.format, repo, true), 200, rateHeaders(ipLimit));
+      const timing = requestTiming(deps, started, 0);
+      log({ message: "pack cache hit", repo: repoLabel, ...timing });
+      return json(
+        responseBody(cachedPack, input.format, repo, true, timing),
+        200,
+        rateHeaders(ipLimit),
+      );
     }
+    await deps.ensureInit();
     const output = await deps.pack(files, {
       query: input.query,
       budget: input.budget,
       format: input.format,
-      ...(repo.subpath ? { subpath: repo.subpath } : {}),
+      ...(subpath ? { subpath } : {}),
       maxFiles: LIMITS.workerMaxFiles,
       maxFileBytes: LIMITS.workerMaxFileBytes,
       maxTotalBytes: LIMITS.workerMaxTotalBytes,
@@ -158,14 +189,15 @@ export async function handle(
     ).catch((error: unknown) => {
       log({ message: "pack cache write failed", repo: repoLabel, error: errorMessage(error) });
     });
+    const timing = requestTiming(deps, started, output.result.timings?.parseMs ?? 0);
     log({
       message: "packed",
       repo: repoLabel,
       files: output.result.stats.filesParsed,
       used: output.result.used,
-      ms: deps.now() - started,
+      ...timing,
     });
-    return json(responseBody(output, input.format, repo, false), 200, rateHeaders(ipLimit));
+    return json(responseBody(output, input.format, repo, false, timing), 200, rateHeaders(ipLimit));
   } catch (error) {
     const coded = isCtxpackError(error) ? error : new CtxpackError("INTERNAL", "Pack failed");
     if (!isCtxpackError(error))
@@ -261,14 +293,29 @@ async function readInput(
     : { repo: record.repo, query: record.query, budget, format, ref };
 }
 
-function responseBody(output: PackOutput, format: PackFormat, repo: GithubRepo, cached: boolean) {
+function responseBody(
+  output: PackOutput,
+  format: PackFormat,
+  repo: GithubRepo,
+  cached: boolean,
+  timing: RequestTiming,
+  sample = false,
+) {
+  const result = { ...output.result };
+  delete result.timings;
   return {
     rendered: output.rendered,
     format,
     cached,
+    sample,
     repo: { owner: repo.owner, name: repo.repo, ref: repo.ref, subpath: repo.subpath },
-    result: output.result,
+    result,
+    timing,
   };
+}
+
+function requestTiming(deps: HandlerDeps, started: number, parseMs: number): RequestTiming {
+  return { handlerMs: Math.max(0, deps.now() - started), parseMs };
 }
 
 function kvStore(env: WorkerBindings): CounterStore {

@@ -32,15 +32,20 @@ function grammarModules(): GrammarBytes {
   };
 }
 
-const deps: HandlerDeps = {
+function livePackEnabled(value: string): boolean {
+  return value === "true";
+}
+
+const deps = (livePack: boolean): HandlerDeps => ({
   ensureInit,
   pack: packSources,
   fetch: globalThis.fetch.bind(globalThis),
   now: () => Date.now(),
-};
+  livePack,
+});
 
 export default {
   async fetch(request, env): Promise<Response> {
-    return handle(request, env, deps);
+    return handle(request, env, deps(livePackEnabled(env.CTXPACK_LIVE_PACK)));
   },
 } satisfies ExportedHandler<Env>;

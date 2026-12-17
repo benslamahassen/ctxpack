@@ -43,6 +43,24 @@ describe("ctxpack CLI", () => {
     expect(code).toBe(0);
     expect(await readFile(out, "utf8")).toContain("HttpClient");
   });
+
+  it("packs the shop fixture inside 400 tokens", async () => {
+    capture();
+    const code = await main([
+      "fixtures/shop",
+      "--query",
+      "add retry to the http client",
+      "--budget",
+      "400",
+      "--no-cache",
+      "--quiet",
+    ]);
+    expect(code).toBe(0);
+    expect(captured).toContain("used: 366");
+    expect(captured).toContain("withRetry");
+    expect(captured).toContain("HttpClient");
+    expect(captured).not.toContain("invoiceTotal");
+  });
 });
 
 function capture(): void {

@@ -1,4 +1,4 @@
-export function playgroundHtml(): string {
+export function playgroundHtml(livePack = false): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -144,7 +144,7 @@ export function playgroundHtml(): string {
       <strong>ctxpack</strong>
       <span>context, budgeted</span>
     </div>
-    <p class="note">Public GitHub repositories only. Tokens use estimate-v1.</p>
+    <p class="note">${livePack ? "Live packing is on. Tokens use estimate-v1." : "Precomputed sample only. Other repositories: run locally via CLI."}</p>
   </header>
   <main>
     <form id="pack-form">
@@ -170,7 +170,7 @@ export function playgroundHtml(): string {
       </div>
       <div class="row">
         <button class="primary" type="submit">Pack</button>
-        <p class="note">Size capped. Cached in KV and R2 after the first fetch.</p>
+        <p class="note">${livePack ? "A cache hit does not initialize the parser." : "Sample: sindresorhus/ky, 8k, markdown. Else run locally via CLI."}</p>
       </div>
     </form>
     <div class="error" id="error" role="alert"></div>
@@ -200,9 +200,18 @@ export function playgroundHtml(): string {
     var form = document.getElementById("pack-form");
     var budgetInput = form.elements.budget;
     var format = "markdown";
+    var livePack = ${livePack ? "true" : "false"};
     var errorBox = document.getElementById("error");
     var resultBox = document.getElementById("result");
     var packNode = document.getElementById("pack");
+    var localCli = "Live packing is off on this demo. To pack a repository, run locally via CLI: pnpm exec ctxpack . --query \\"your task\\" --budget 32k";
+
+    function isSample() {
+      return form.elements.repo.value.replace(/\\.git$/, "").replace(/\\/$/, "") === "https://github.com/sindresorhus/ky"
+        && form.elements.query.value.trim() === "add retry to the http client"
+        && String(budgetInput.value).trim().toLowerCase() === "8k"
+        && format === "markdown";
+    }
 
     function setPressed(selector, value, attr) {
       document.querySelectorAll(selector).forEach(function (button) {
@@ -229,6 +238,14 @@ export function playgroundHtml(): string {
       submit.disabled = true;
       submit.textContent = "Packing…";
       errorBox.style.display = "none";
+      if (!livePack && !isSample()) {
+        errorBox.textContent = localCli;
+        errorBox.style.display = "block";
+        resultBox.style.display = "none";
+        submit.disabled = false;
+        submit.textContent = "Pack";
+        return;
+      }
       var payload = {
         repo: form.elements.repo.value,
         query: form.elements.query.value,
@@ -277,8 +294,9 @@ export function playgroundHtml(): string {
         summary.stats.includedFull + " full",
         summary.stats.includedSignature + " signatures",
         summary.files.length + " files",
-        (body.cached ? "cache hit" : "fetched"),
-        (summary.timings ? summary.timings.totalMs + " ms" : "")
+        (body.sample ? "sample" : body.cached ? "cache hit" : "fetched"),
+        (body.timing ? "handler " + body.timing.handlerMs + " ms" : ""),
+        (body.timing ? "parse " + body.timing.parseMs + " ms" : "")
       ].forEach(function (text) {
         if (!text) return;
         var item = document.createElement("span");
@@ -307,6 +325,7 @@ export function playgroundHtml(): string {
       var text = packNode.textContent || "";
       if (navigator.clipboard) navigator.clipboard.writeText(text);
     });
+    if (!livePack && isSample()) form.requestSubmit();
   </script>
 </body>
 </html>`;

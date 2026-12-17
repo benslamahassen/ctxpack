@@ -6,11 +6,15 @@ Full source for the symbols that rank highest. Signatures for the rest. Markdown
 
 Playground: [ctxpack.codebyben.dev](https://ctxpack.codebyben.dev)
 
+## Scope
+
+The hosted demo deployed today is commit `f6c73d8`. That deployment still parses on the request and can return Workers error 1102 on the Free plan (10ms of CPU). This tree does not do that. `CTXPACK_LIVE_PACK` is `false`, so the Worker serves one precomputed pack of `sindresorhus/ky` at 8k and answers every other repository with instructions to run locally via CLI. Parsing a repository stays on the CLI, the library, and the MCP server. Live packing on the Worker is a Paid-plan flag, documented under Deploy. It is not on until this commit is deployed.
+
 ## Why
 
 Pasting a repository into an agent prompt wastes the window on files the task does not touch, and it is not repeatable. ctxpack makes the selection explicit: a query, a budget, a symbol graph, and a reason on every included symbol. The output is deterministic for the same sources, query, budget, and packer version.
 
-The graph is lexical. It is definitions, imports, and references from tree-sitter, not a typechecker. Ambiguous names are left unlinked. That is weaker than a compiler, and it is fast enough to run on a Worker.
+The graph is lexical. It is definitions, imports, and references from tree-sitter, not a typechecker. Ambiguous names are left unlinked. That is weaker than a compiler. A ky pack uses 2395.9ms of CPU cold and 811.7ms warm, measured in [benchmarks/CPU.md](benchmarks/CPU.md), so the hosted demo serves a precomputed sample.
 
 ## Architecture
 
@@ -43,7 +47,25 @@ Requires Node 22 and pnpm 10.
 ```bash
 pnpm install
 pnpm build
-pnpm exec ctxpack . --query "add retry to http client" --budget 32k
+pnpm ctxpack -- fixtures/shop --query "add retry to the http client" --budget 400 --no-cache
+```
+
+That command packs the fixture in this repository. The Markdown starts:
+
+```markdown
+# ctxpack
+
+- query: add retry to the http client
+- budget: 400 estimate-v1
+- used: 366
+- included: 1 full, 1 signatures, 2 files
+- truncated: yes
+```
+
+The body contains the full `withRetry` function and the `HttpClient` signature. It does not contain `invoiceTotal`. A stderr line reports `used 366/400 estimate-v1 tokens` and a wall-clock time that varies by machine.
+
+```bash
+pnpm ctxpack -- . --query "add retry to http client" --budget 32k
 ```
 
 The CLI writes the pack to stdout and a one-line summary to stderr. `--format xml` or `--format json` changes the document. `--out pack.md` writes a file. `--embed hash` adds the local hashing embedder. `--no-cache` parses every file again.
@@ -52,7 +74,7 @@ The CLI writes the pack to stdout and a one-line summary to stderr. `--format xm
 pnpm exec ctxpack ./src --query "where is the budget enforced" --budget 8k --format json
 ```
 
-The npm package name is `ctxpack`. This repository is not published to npm. `npx ctxpack` works after a publish; until then use `pnpm exec ctxpack` from a checkout.
+The npm package name is `ctxpack`. This repository is not published to npm. `npx ctxpack` works after a publish; until then use `pnpm ctxpack --` from a checkout.
 
 ### Library
 
@@ -81,7 +103,7 @@ Arguments: `path`, `query`, optional `budget` (`32000` or `32k`), optional `form
 
 ### Playground
 
-The Worker accepts a public GitHub URL, downloads the tarball from `codeload.github.com`, and returns the pack with token counts and the reason each symbol was kept.
+With `CTXPACK_LIVE_PACK` left at `false`, `POST /api/pack` returns the precomputed ky sample and does not initialize the parser. Any other repository gets 403 and the text `run locally via CLI`. The response field `timing.parseMs` is the parser wall clock for this request (0 for the sample and for a cache hit). `timing.handlerMs` is the rest of the request.
 
 ```bash
 curl -s https://ctxpack.codebyben.dev/api/health
@@ -90,7 +112,9 @@ curl -s https://ctxpack.codebyben.dev/api/pack \
   -d '{"repo":"https://github.com/sindresorhus/ky","query":"add retry to the http client","budget":"8k"}'
 ```
 
-Caps for the public API: 8 MiB compressed, 16 MiB uncompressed, 800 tar entries, 200 KiB per file, 6 MiB of text, budget at most 64k. Per client, 8 packs per 10 minutes. Across all clients, 40 packs per 10 minutes. A branch ref is cached for 10 minutes. A 40-character commit SHA is cached for 7 days.
+The curl above matches the sample only after this tree is deployed. Commit `f6c73d8`, which is what the hostname serves now, still tries to parse it.
+
+Caps if live packing is turned on: 8 MiB compressed, 16 MiB uncompressed, 800 tar entries, 200 KiB per file, 6 MiB of text, budget at most 64k. Per client, 8 packs per 10 minutes. Across all clients, 40 packs per 10 minutes. The KV pointer for a branch expires after 10 minutes, and a 40-character commit SHA expires after 7 days. R2 source and pack objects have no TTL. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Design decisions
 
@@ -126,10 +150,10 @@ GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The 
 
 1. Create a Cloudflare API token that can edit Workers, KV, and R2, and add both secrets to the repository.
 2. Put the `codebyben.dev` zone on that account so the custom domain route can attach. Until it does, deploy fails on the route even when the Worker script is valid.
-3. `wrangler.jsonc` does not set `limits.cpu_ms`, so the Worker uses the Free plan's default CPU time. On a Paid plan, add `"limits": { "cpu_ms": 30000 }` to `wrangler.deploy.jsonc` if a cold pack is cancelled for CPU. Cached packs stay cheaper.
+3. Leave `CTXPACK_LIVE_PACK` at `false` on the Free plan. The demo then serves the sample. On a Paid plan, set `CTXPACK_LIVE_PACK` to `true` and add `"limits": { "cpu_ms": 30000 }` in `wrangler.deploy.jsonc`. Measured Node CPU for sindresorhus/ky is in [benchmarks/CPU.md](benchmarks/CPU.md): grammar init 30.5ms, cold pack 2395.9ms, warm pack 811.7ms. Each exceeds the Free plan's 10ms and fits in 30000ms. A retrieval check on `fixtures/shop` is in [benchmarks/RETRIEVAL.md](benchmarks/RETRIEVAL.md).
 4. Push to `main`, or run `pnpm setup:cf` and `pnpm --filter @ctxpack/worker exec wrangler deploy --config wrangler.deploy.jsonc` from `apps/worker`.
 
-`pnpm --filter @ctxpack/worker dry-run` bundles the Worker without an account. The last local dry run uploaded about 5.4 MiB, 705 KiB gzipped.
+`pnpm --filter @ctxpack/worker dry-run` bundles the Worker without an account. The last local dry run uploaded 5496.27 KiB, 714.53 KiB gzipped.
 
 ## Roadmap
 

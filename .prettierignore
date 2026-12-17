@@ -4,4 +4,5 @@ coverage
 pnpm-lock.yaml
 packages/core/wasm
 apps/worker/worker-configuration.d.ts
+apps/worker/src/sample-pack.json
 .wrangler

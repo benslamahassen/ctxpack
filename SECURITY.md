@@ -50,7 +50,9 @@ A client who is already over the per-IP limit does not increment the global coun
 
 Source snapshots and packs are keyed by SHA-256. A KV value is accepted only when `archiveHash` is 64 hex characters. A stored file list is rejected when a path or body has the wrong type, a file exceeds the per-file cap, or the list exceeds the file cap. Invalid JSON is a cache miss.
 
-The pack cache key includes the query. Logs record the repository, the byte and token counts, and the elapsed time. They do not record the query or the file text.
+The KV pointer expires: 600 seconds for a branch, 7 days for a 40-character commit SHA. R2 objects are written with no expiration, and this repository does not attach a lifecycle rule. They remain until deleted. The pack key includes the query and the subpath. Logs record the repository, token counts, `handlerMs`, and `parseMs`. They do not record the query or the file text.
+
+`CTXPACK_LIVE_PACK` is `false` in the committed config. The hosted demo returns one precomputed sample and refuses every other repository, so a Free-plan request does not parse. Turn the flag on only on a Paid plan that sets `limits.cpu_ms`.
 
 ## Headers
 

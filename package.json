@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "bench": "pnpm build && node --experimental-strip-types benchmarks/run.ts",
+    "ctxpack": "node packages/cli/bin/ctxpack.js",
     "setup:cf": "node scripts/setup-cloudflare.mjs",
     "check:ids": "node scripts/check-no-hardcoded-ids.mjs"
   },

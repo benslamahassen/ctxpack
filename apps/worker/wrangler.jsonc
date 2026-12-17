@@ -14,6 +14,7 @@
   // writes apps/worker/wrangler.deploy.jsonc. Do not commit them here.
   // No limits.cpu_ms here, so this deploys on the Workers Free plan.
   // A Paid plan can set limits.cpu_ms to 30000 in wrangler.deploy.jsonc.
+  "vars": { "CTXPACK_LIVE_PACK": "false" },
   "kv_namespaces": [{ "binding": "CTXPACK_META" }],
   "r2_buckets": [{ "binding": "CTXPACK_BLOBS", "bucket_name": "ctxpack-blobs" }],
   "rules": [{ "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false }],

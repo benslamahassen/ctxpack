@@ -9,7 +9,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/node_modules/**",
       "**/*.wasm",
-      ".wrangler/**",
+      "**/.wrangler/**",
       "apps/worker/worker-configuration.d.ts",
     ],
   },
