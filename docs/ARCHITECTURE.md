@@ -21,6 +21,8 @@ flowchart TD
 
 Grammars: JavaScript, TypeScript, TSX, Python, Go, Rust. `web-tree-sitter` 0.27 loads one runtime WASM and one grammar WASM per language. Queries are compiled once per process. Each parse creates a `Parser` and deletes it, so two requests do not share a parser.
 
+Node passes file bytes to `Parser.init({ wasmBinary })` and `Language.load`. Workers reject `WebAssembly.instantiate` and `new WebAssembly.Module(bytes)`. The Worker imports each grammar with a `CompiledWasm` rule. When `initGrammars` receives a `WebAssembly.Module`, it uses `instantiateWasm` and `Language.loadSync`, both of which call `new WebAssembly.Instance` on that module.
+
 A symbol is a top-level definition: function, class, method, interface, type, enum, struct, trait, impl, module, or const. Nested functions inside a method are not separate symbols. Imports are a tree walk, not a query, because the shapes differ by language. References are identifiers outside import nodes and outside the definition's own name span.
 
 Import resolution is textual:
@@ -97,7 +99,7 @@ The Worker stores `repo:<owner>/<repo>/<ref>` in KV, pointing at `sources/<sha25
 
 ## Worker
 
-`apps/worker` imports the grammar WASM as data. `handle` is the HTTP surface:
+`apps/worker` imports the grammar WASM as compiled modules. It does not set `limits.cpu_ms`. A Paid plan can add `"limits": { "cpu_ms": 30000 }` in `wrangler.deploy.jsonc`. `handle` is the HTTP surface:
 
 - `GET /` playground
 - `GET /api/health`

@@ -2,9 +2,11 @@ import { Language, Parser, type Language as LanguageHandle } from "web-tree-sitt
 import { CtxpackError } from "./errors.js";
 import type { LanguageId } from "./types.js";
 
+export type WasmSource = Uint8Array | WebAssembly.Module;
+
 export interface GrammarBytes {
-  runtime: Uint8Array;
-  languages: Partial<Record<LanguageId, Uint8Array>>;
+  runtime: WasmSource;
+  languages: Partial<Record<LanguageId, WasmSource>>;
 }
 
 const REQUIRED: LanguageId[] = ["javascript", "typescript", "tsx", "python", "go", "rust"];
@@ -40,12 +42,29 @@ export function grammarsReady(): boolean {
 }
 
 async function loadAll(bytes: GrammarBytes): Promise<void> {
-  await Parser.init({ wasmBinary: bytes.runtime });
+  if (bytes.runtime instanceof WebAssembly.Module) {
+    const runtime = bytes.runtime;
+    await Parser.init({
+      instantiateWasm(
+        imports: WebAssembly.Imports,
+        receiveInstance: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
+      ) {
+        const instance = new WebAssembly.Instance(runtime, imports);
+        receiveInstance(instance, runtime);
+        return instance.exports;
+      },
+    });
+  } else {
+    await Parser.init({ wasmBinary: bytes.runtime });
+  }
   const map = new Map<LanguageId, LanguageHandle>();
   for (const language of REQUIRED) {
     const wasm = bytes.languages[language];
     if (!wasm) throw new CtxpackError("INTERNAL", `Missing WASM grammar for ${language}`);
-    map.set(language, await Language.load(wasm));
+    map.set(
+      language,
+      wasm instanceof WebAssembly.Module ? Language.loadSync(wasm) : await Language.load(wasm),
+    );
   }
   loaded = map;
 }

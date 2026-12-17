@@ -10,10 +10,11 @@
     "traces": { "enabled": true, "head_sampling_rate": 1 },
   },
   "routes": [{ "pattern": "ctxpack.codebyben.dev", "custom_domain": true }],
-  "limits": { "cpu_ms": 30000 },
   // Account-specific KV ids are created by scripts/setup-cloudflare.mjs, which
   // writes apps/worker/wrangler.deploy.jsonc. Do not commit them here.
+  // No limits.cpu_ms here, so this deploys on the Workers Free plan.
+  // A Paid plan can set limits.cpu_ms to 30000 in wrangler.deploy.jsonc.
   "kv_namespaces": [{ "binding": "CTXPACK_META" }],
   "r2_buckets": [{ "binding": "CTXPACK_BLOBS", "bucket_name": "ctxpack-blobs" }],
-  "rules": [{ "type": "Data", "globs": ["**/*.wasm"], "fallthrough": false }],
+  "rules": [{ "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false }],
 }

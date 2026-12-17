@@ -94,7 +94,7 @@ Caps for the public API: 8 MiB compressed, 16 MiB uncompressed, 800 tar entries,
 
 ## Design decisions
 
-- **One WASM runtime.** `web-tree-sitter` parses JavaScript, TypeScript, TSX, Python, Go, and Rust. Node reads the `.wasm` files from disk. The Worker imports them with a Wrangler `Data` rule so the same `Parser.init({ wasmBinary })` path runs in both places.
+- **One parser, two WASM loaders.** `web-tree-sitter` parses JavaScript, TypeScript, TSX, Python, Go, and Rust. Node reads the `.wasm` files and compiles them with `WebAssembly.instantiate`. Workers disallow that. The Worker imports each file as a `WebAssembly.Module` (`CompiledWasm`) and instantiates those modules with `Parser.init({ instantiateWasm })` and `Language.loadSync`.
 - **The budget counts the rendered document.** `estimate-v1` is a deterministic counter, not tiktoken. On the packs in [benchmarks/RESULTS.md](benchmarks/RESULTS.md) it sits about 40–48% above `cl100k_base`, so a budget is a ceiling in `estimate-v1` units. Asking for 8k does not mean 8k OpenAI tokens.
 - **Rank, then fit.** BM25 (k1 1.2, b 0.75) on names, paths, signatures, docs, and bodies, mixed with a file-level score. Graph proximity is a seeded walk with decay 0.65. The top symbols get full bodies (at most 12). Everything else in those files starts as a signature or an outline. The fitter drops outlines, then symbols, until the rendered document fits.
 - **Embeddings are off unless you ask.** `HashingEmbedder` is a 256-d FNV bag-of-tokens. It is local and deterministic. It is not a semantic model. A real model can implement the same `Embedder` interface later.
@@ -126,7 +126,7 @@ GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The 
 
 1. Create a Cloudflare API token that can edit Workers, KV, and R2, and add both secrets to the repository.
 2. Put the `codebyben.dev` zone on that account so the custom domain route can attach. Until it does, deploy fails on the route even when the Worker script is valid.
-3. Cold packs need `limits.cpu_ms` of 30000. A free-plan Worker CPU limit of 10 ms cannot parse a repository. Cached packs are cheaper.
+3. `wrangler.jsonc` does not set `limits.cpu_ms`, so the Worker uses the Free plan's default CPU time. On a Paid plan, add `"limits": { "cpu_ms": 30000 }` to `wrangler.deploy.jsonc` if a cold pack is cancelled for CPU. Cached packs stay cheaper.
 4. Push to `main`, or run `pnpm setup:cf` and `pnpm --filter @ctxpack/worker exec wrangler deploy --config wrangler.deploy.jsonc` from `apps/worker`.
 
 `pnpm --filter @ctxpack/worker dry-run` bundles the Worker without an account. The last local dry run uploaded about 5.4 MiB, 705 KiB gzipped.

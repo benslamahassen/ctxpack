@@ -1,4 +1,4 @@
 declare module "*.wasm" {
-  const bytes: ArrayBuffer;
-  export default bytes;
+  const module: WebAssembly.Module;
+  export default module;
 }
