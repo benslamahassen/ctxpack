@@ -174,12 +174,11 @@ Measured by `pnpm bench` on 2026-12-16. Node v22.24.0, Intel Xeon, x64, 16 GiB R
 
 The Worker name is `ctxpack`. The route is `ctxpack.codebyben.dev` with `custom_domain: true`. On 2026-12-19 that host returned HTTP 200, `livePack: false`, the precomputed ky sample, and 403 for every other repository. `wrangler.jsonc` does not contain a KV id. `pnpm setup:cf` creates the `ctxpack-meta` namespace and the `ctxpack-blobs` bucket, then writes `apps/worker/wrangler.deploy.jsonc`. That file is gitignored.
 
-GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The job fails when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing.
+Workers Builds publishes main.
 
-1. Create a Cloudflare API token that can edit Workers, KV, and R2, and add both secrets to the repository.
-2. Put the `codebyben.dev` zone on that account so the custom domain route can attach. Until it does, deploy fails on the route even when the Worker script is valid.
-3. Leave `CTXPACK_LIVE_PACK` at `false` on the Free plan. The demo then serves the sample. On a Paid plan, set `CTXPACK_LIVE_PACK` to `true` and add `"limits": { "cpu_ms": 30000 }` in `wrangler.deploy.jsonc`. Measured Node CPU for sindresorhus/ky is in [benchmarks/CPU.md](benchmarks/CPU.md): grammar init 30.5ms, cold pack 2395.9ms, warm pack 811.7ms. Each exceeds the Free plan's 10ms and fits in 30000ms. A retrieval check on `fixtures/shop` is in [benchmarks/RETRIEVAL.md](benchmarks/RETRIEVAL.md).
-4. Push to `main`, or run `pnpm setup:cf` and `pnpm --filter @ctxpack/worker exec wrangler deploy --config wrangler.deploy.jsonc` from `apps/worker`.
+1. Put the `codebyben.dev` zone on that account so the custom domain route can attach. Until it does, deploy fails on the route even when the Worker script is valid.
+2. Leave `CTXPACK_LIVE_PACK` at `false` on the Free plan. The demo then serves the sample. On a Paid plan, set `CTXPACK_LIVE_PACK` to `true` and add `"limits": { "cpu_ms": 30000 }` in `wrangler.deploy.jsonc`. Measured Node CPU for sindresorhus/ky is in [benchmarks/CPU.md](benchmarks/CPU.md): grammar init 30.5ms, cold pack 2395.9ms, warm pack 811.7ms. Each exceeds the Free plan's 10ms and fits in 30000ms. A retrieval check on `fixtures/shop` is in [benchmarks/RETRIEVAL.md](benchmarks/RETRIEVAL.md).
+3. Run `pnpm setup:cf` and `pnpm --filter @ctxpack/worker exec wrangler deploy --config wrangler.deploy.jsonc` from `apps/worker` when publishing outside Workers Builds.
 
 `pnpm --filter @ctxpack/worker dry-run` bundles the Worker without an account. The last local dry run uploaded 5496.27 KiB, 714.53 KiB gzipped.
 
