@@ -2,7 +2,9 @@
 
 ## In the release path
 
-This tool has one job on the [release path](https://codebyben.dev/path): Select the backfill context. Before it: The path starts here. After it: runcard stops the stale checkpoint. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+This tool has one job on the [release path](https://codebyben.dev/path): Select the backfill context. Stage: research. Before it: define names the stages, the checks, and the human gate. After it: triage asks what is unfinished. runcard stops the stale checkpoint, then Baton shows the task waiting on a person. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
+The count is estimate-v1. The graph is lexical. The hosted demo serves one precomputed ky sample. Every other repository needs the local CLI.
 
 ctxpack packs a codebase into a token budget for a coding agent. It parses the code, ranks the symbols that matter for a task, and spends the budget on those symbols.
 
@@ -12,7 +14,9 @@ Playground: [ctxpack.codebyben.dev](https://ctxpack.codebyben.dev)
 
 ## Scope
 
-The hosted demo deployed today is commit `f6c73d8`. That deployment still parses on the request and can return Workers error 1102 on the Free plan (10ms of CPU). This tree does not do that. `CTXPACK_LIVE_PACK` is `false`, so the Worker serves one precomputed pack of `sindresorhus/ky` at 8k and answers every other repository with instructions to run locally via CLI. Parsing a repository stays on the CLI, the library, and the MCP server. Live packing on the Worker is a Paid-plan flag, documented under Deploy. It is not on until this commit is deployed.
+On 2026-12-19 the hosted demo at [ctxpack.codebyben.dev](https://ctxpack.codebyben.dev) answered `GET /api/health` with `{"ok":true,"livePack":false}`. The playground says `Precomputed sample only. Other repositories: run locally via CLI.` `POST /api/pack` for `sindresorhus/ky`, query `add retry to the http client`, budget `8k`, returned HTTP 200 with `sample: true` and `timing.parseMs` 0. The rendered Markdown matched the committed sample: used 7997 of 8000, 1 full symbol, 91 signatures, 18 files. `POST /api/pack` for `https://github.com/codebyben001/ctxpack` returned HTTP 403 with code `UNAVAILABLE` and the text to run locally via CLI. The host publishes no commit or version endpoint.
+
+`CTXPACK_LIVE_PACK` is `false` in the committed config, so this tree serves that same sample and answers every other repository with instructions to run locally via CLI. Parsing a repository stays on the CLI, the library, and the MCP server. Live packing on the Worker is a Paid-plan flag, documented under Deploy.
 
 ## Why
 
@@ -136,7 +140,7 @@ curl -s https://ctxpack.codebyben.dev/api/pack \
   -d '{"repo":"https://github.com/sindresorhus/ky","query":"add retry to the http client","budget":"8k"}'
 ```
 
-The curl above matches the sample only after this tree is deployed. Commit `f6c73d8`, which is what the hostname serves now, still tries to parse it.
+The curl above matches the live host as of 2026-12-19. Health reports `livePack: false`. The ky request returns the precomputed sample with `parseMs` 0. Any other repository returns 403.
 
 Caps if live packing is turned on: 8 MiB compressed, 16 MiB uncompressed, 800 tar entries, 200 KiB per file, 6 MiB of text, budget at most 64k. Per client, 8 packs per 10 minutes. Across all clients, 40 packs per 10 minutes. The KV pointer for a branch expires after 10 minutes, and a 40-character commit SHA expires after 7 days. R2 source and pack objects have no TTL. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -168,7 +172,7 @@ Measured by `pnpm bench` on 2026-12-16. Node v22.24.0, Intel Xeon, x64, 16 GiB R
 
 ## Deploy
 
-The Worker name is `ctxpack`. The route is `ctxpack.codebyben.dev` with `custom_domain: true`. `wrangler.jsonc` does not contain a KV id. `pnpm setup:cf` creates the `ctxpack-meta` namespace and the `ctxpack-blobs` bucket, then writes `apps/worker/wrangler.deploy.jsonc`. That file is gitignored.
+The Worker name is `ctxpack`. The route is `ctxpack.codebyben.dev` with `custom_domain: true`. On 2026-12-19 that host returned HTTP 200, `livePack: false`, the precomputed ky sample, and 403 for every other repository. `wrangler.jsonc` does not contain a KV id. `pnpm setup:cf` creates the `ctxpack-meta` namespace and the `ctxpack-blobs` bucket, then writes `apps/worker/wrangler.deploy.jsonc`. That file is gitignored.
 
 GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The job skips when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing.
 
