@@ -194,7 +194,7 @@ export function playgroundHtml(livePack = false): string {
   </main>
   <footer>
     <a href="https://codebyben.dev">codebyben.dev</a>
-    <a href="https://github.com/codebyben001/ctxpack">benslamahassen/ctxpack</a>
+    <a href="https://github.com/codebyben001/ctxpack">codebyben001/ctxpack</a>
   </footer>
   <script>
     var form = document.getElementById("pack-form");
