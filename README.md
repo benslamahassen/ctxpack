@@ -174,7 +174,7 @@ Measured by `pnpm bench` on 2026-12-16. Node v22.24.0, Intel Xeon, x64, 16 GiB R
 
 The Worker name is `ctxpack`. The route is `ctxpack.codebyben.dev` with `custom_domain: true`. On 2026-12-19 that host returned HTTP 200, `livePack: false`, the precomputed ky sample, and 403 for every other repository. `wrangler.jsonc` does not contain a KV id. `pnpm setup:cf` creates the `ctxpack-meta` namespace and the `ctxpack-blobs` bucket, then writes `apps/worker/wrangler.deploy.jsonc`. That file is gitignored.
 
-GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The job skips when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing.
+GitHub Actions deploys on push to `main` with `cloudflare/wrangler-action`. The job fails when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing.
 
 1. Create a Cloudflare API token that can edit Workers, KV, and R2, and add both secrets to the repository.
 2. Put the `codebyben.dev` zone on that account so the custom domain route can attach. Until it does, deploy fails on the route even when the Worker script is valid.
