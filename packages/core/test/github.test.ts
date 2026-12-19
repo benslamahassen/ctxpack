@@ -10,9 +10,9 @@ describe("GitHub URLs", () => {
       subpath: null,
     });
     expect(
-      parseGithubRepo("https://github.com/benslamahassen/ctxpack.git/tree/main/apps/worker"),
+      parseGithubRepo("https://github.com/codebyben001/ctxpack.git/tree/main/apps/worker"),
     ).toMatchObject({
-      owner: "benslamahassen",
+      owner: "codebyben001",
       repo: "ctxpack",
       ref: "main",
       subpath: "apps/worker",

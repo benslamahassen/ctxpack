@@ -4,7 +4,7 @@ ctxpack reads source code and prints it. Treat a pack as untrusted input if you 
 
 ## Reporting
 
-Report a vulnerability through [GitHub security advisories](https://github.com/benslamahassen/ctxpack/security/advisories/new) on this repository. Please include a request that shows the problem and the version you ran. There is no private email address for reports.
+Report a vulnerability through [GitHub security advisories](https://github.com/codebyben001/ctxpack/security/advisories/new) on this repository. Please include a request that shows the problem and the version you ran. There is no private email address for reports.
 
 ## What the public API will fetch
 

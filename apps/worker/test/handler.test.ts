@@ -16,7 +16,7 @@ describe("worker API", () => {
     expect(response.headers.get("content-security-policy")).toContain("connect-src 'self'");
     const html = await response.text();
     expect(html).toContain("https://codebyben.dev");
-    expect(html).toContain("https://github.com/benslamahassen/ctxpack");
+    expect(html).toContain("https://github.com/codebyben001/ctxpack");
     expect(html).toContain("#7C5CFF");
     expect(html).toContain("textContent");
     expect(html).not.toContain("innerHTML");

@@ -185,7 +185,7 @@ async function commitSha(owner: string, repo: string): Promise<string> {
       const response = await fetch(url, {
         headers: {
           accept: "application/vnd.github+json",
-          "user-agent": "ctxpack/0.1.0 (+https://github.com/benslamahassen/ctxpack)",
+          "user-agent": "ctxpack/0.1.0 (+https://github.com/codebyben001/ctxpack)",
         },
       });
       if (response.ok) {
