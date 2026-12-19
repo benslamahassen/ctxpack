@@ -131,7 +131,7 @@ async function fetchGithub(
       method: "GET",
       redirect: "manual",
       headers: {
-        "user-agent": "ctxpack/0.1.0 (+https://github.com/benslamahassen/ctxpack)",
+        "user-agent": "ctxpack/0.1.0 (+https://github.com/codebyben001/ctxpack)",
         accept: "application/gzip",
       },
       ...(signal ? { signal } : {}),

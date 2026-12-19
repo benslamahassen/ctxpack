@@ -14,7 +14,7 @@ const repo = parseGithubRepo("https://github.com/sindresorhus/ky");
 const shaResponse = await fetch("https://api.github.com/repos/sindresorhus/ky/commits/HEAD", {
   headers: {
     accept: "application/vnd.github+json",
-    "user-agent": "ctxpack/0.1.0 (+https://github.com/benslamahassen/ctxpack)",
+    "user-agent": "ctxpack/0.1.0 (+https://github.com/codebyben001/ctxpack)",
   },
 });
 const sha = ((await shaResponse.json()) as { sha?: string }).sha ?? "unknown";
