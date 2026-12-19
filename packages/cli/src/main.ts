@@ -32,6 +32,8 @@ Examples:
 `;
 
 export async function main(argv: string[]): Promise<number> {
+  // pnpm passes the documented `pnpm ctxpack -- <dir>` separator through to the CLI.
+  if (argv[0] === "--") argv = argv.slice(1);
   let values: ReturnType<typeof parseArgs>["values"];
   let positionals: string[];
   try {

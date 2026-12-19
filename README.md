@@ -47,10 +47,30 @@ Requires Node 22 and pnpm 10.
 ```bash
 pnpm install
 pnpm build
+pnpm ctxpack -- fixtures/migration --query "resume backfill from a stale checkpoint" --budget 500 --no-cache
+```
+
+That command packs the migration fixture. The Markdown starts:
+
+```markdown
+# ctxpack
+
+- query: resume backfill from a stale checkpoint
+- budget: 500 estimate-v1
+- used: 475
+- included: 1 full, 2 signatures, 2 files
+- truncated: yes
+```
+
+The body contains the full `backfill` function and the `isStale` signature. It does not contain `invoiceTotal`.
+
+The older shop fixture still works, including the documented `--` separator:
+
+```bash
 pnpm ctxpack -- fixtures/shop --query "add retry to the http client" --budget 400 --no-cache
 ```
 
-That command packs the fixture in this repository. The Markdown starts:
+That shop pack starts:
 
 ```markdown
 # ctxpack
@@ -176,4 +196,4 @@ pnpm bench
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers commits and the checks CI runs. [SECURITY.md](SECURITY.md) covers the limits and how to report a vulnerability.
 
-MIT. Copyright 2026 Hassen.
+MIT. Copyright 2026 CodeByBen.

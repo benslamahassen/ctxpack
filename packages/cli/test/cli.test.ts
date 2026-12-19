@@ -44,6 +44,22 @@ describe("ctxpack CLI", () => {
     expect(await readFile(out, "utf8")).toContain("HttpClient");
   });
 
+  it("accepts the pnpm argument separator before the directory", async () => {
+    capture();
+    const code = await main([
+      "--",
+      "fixtures/shop",
+      "--query",
+      "add retry to the http client",
+      "--budget",
+      "400",
+      "--no-cache",
+      "--quiet",
+    ]);
+    expect(code).toBe(0);
+    expect(captured).toContain("withRetry");
+  });
+
   it("packs the shop fixture inside 400 tokens", async () => {
     capture();
     const code = await main([
@@ -59,6 +75,24 @@ describe("ctxpack CLI", () => {
     expect(captured).toContain("used: 366");
     expect(captured).toContain("withRetry");
     expect(captured).toContain("HttpClient");
+    expect(captured).not.toContain("invoiceTotal");
+  });
+
+  it("packs the migration fixture and leaves billing out", async () => {
+    capture();
+    const code = await main([
+      "fixtures/migration",
+      "--query",
+      "resume backfill from a stale checkpoint",
+      "--budget",
+      "500",
+      "--no-cache",
+      "--quiet",
+    ]);
+    expect(code).toBe(0);
+    expect(captured).toContain("used: 475");
+    expect(captured).toContain("backfill");
+    expect(captured).toContain("isStale");
     expect(captured).not.toContain("invoiceTotal");
   });
 });
