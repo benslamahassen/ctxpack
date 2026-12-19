@@ -95,6 +95,31 @@ describe("ctxpack CLI", () => {
     expect(captured).toContain("isStale");
     expect(captured).not.toContain("invoiceTotal");
   });
+
+  it("warns when JSON cannot fit a matched symbol", async () => {
+    capture();
+    const code = await main([
+      "fixtures/migration",
+      "--query",
+      "resume backfill from a stale checkpoint",
+      "--budget",
+      "500",
+      "--format",
+      "json",
+      "--no-cache",
+      "--quiet",
+    ]);
+    expect(code).toBe(0);
+    const packed = JSON.parse(captured) as {
+      files: unknown[];
+      warnings: string[];
+      used: number;
+    };
+    expect(packed.files).toEqual([]);
+    expect(packed.warnings).toContain("No symbol fit the budget in this format.");
+    expect(packed.used).toBeLessThanOrEqual(500);
+    expect(packed.used).toBeGreaterThan(154);
+  });
 });
 
 function capture(): void {

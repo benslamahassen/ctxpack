@@ -1,5 +1,9 @@
 # ctxpack
 
+## In the release path
+
+This tool has one job on the [release path](https://codebyben.dev/path): Select the backfill context. Before it: The path starts here. After it: runcard stops the stale checkpoint. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
 ctxpack packs a codebase into a token budget for a coding agent. It parses the code, ranks the symbols that matter for a task, and spends the budget on those symbols.
 
 Full source for the symbols that rank highest. Signatures for the rest. Markdown, XML, or JSON. The same packer runs as a CLI, a library, an MCP tool, and a Cloudflare Worker.
